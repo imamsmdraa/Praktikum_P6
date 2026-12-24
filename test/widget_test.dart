@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import 'package:kasir_kita/main.dart';
 import 'package:kasir_kita/models/product_model.dart';
 import 'package:kasir_kita/pages/catalog_page.dart';
 import 'package:kasir_kita/pages/pos_page.dart';
+import 'package:kasir_kita/pages/scanner_page.dart';
 
 void main() {
   test('CartItem menghitung subtotal berdasarkan quantity', () {
@@ -22,24 +24,84 @@ void main() {
     expect(find.text('Lihat Katalog (Sumber QR)'), findsOneWidget);
   });
 
-  testWidgets('CatalogPage menampilkan semua produk toko', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: CatalogPage()));
+  testWidgets(
+    'CatalogPage menampilkan produk dan tombol Perbesar QR menampilkan 1 QR besar',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: CatalogPage()));
 
-    expect(find.text('Air Mineral 600ml'), findsOneWidget);
-    expect(find.text('Roti Coklat'), findsOneWidget);
-  });
+      expect(find.text('Air Mineral 600ml'), findsOneWidget);
+      expect(find.text('Roti Coklat'), findsOneWidget);
+      expect(find.text('Perbesar QR'), findsWidgets);
 
-  testWidgets('POSPage menonaktifkan tombol Bayar Sekarang saat keranjang kosong', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(const MaterialApp(home: POSPage()));
+      await tester.tap(find.text('Perbesar QR').first);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Keranjang kosong. Scan produk!'), findsOneWidget);
-    final payButton = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Bayar Sekarang'),
-    );
-    expect(payButton.onPressed, isNull);
-  });
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(
+        find.text('Arahkan kamera iPhone ke QR Code di atas'),
+        findsOneWidget,
+      );
+      expect(find.text('Tutup'), findsOneWidget);
+
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'POSPage menonaktifkan tombol Bayar Sekarang saat keranjang kosong',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: POSPage()));
+
+      expect(find.text('Keranjang kosong. Scan produk!'), findsOneWidget);
+      final payButton = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Bayar Sekarang'),
+      );
+      expect(payButton.onPressed, isNull);
+    },
+  );
+
+  testWidgets(
+    'ScannerPage di Linux menampilkan mode fallback dan mengirim kode manual',
+    (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      String? scannedCode;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () async {
+                    scannedCode = await Navigator.push<String>(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ScannerPage()),
+                    );
+                  },
+                  child: const Text('Buka Scanner'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Scanner'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Scan via iPhone (Mode Linux)'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'BRG-002');
+      await tester.ensureVisible(find.text('Masukkan ke Keranjang'));
+      await tester.tap(find.text('Masukkan ke Keranjang'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(scannedCode, 'BRG-002');
+    },
+  );
 }
