@@ -132,6 +132,16 @@ void main() {
 
         expect(find.text('1x Roti Coklat'), findsOneWidget);
 
+        // Tambah kuantitas langsung lewat tombol +
+        await tester.tap(find.byIcon(Icons.add_circle_outline));
+        await tester.pump();
+        expect(find.text('2x Roti Coklat'), findsOneWidget);
+
+        // Kurangi kuantitas langsung lewat tombol -
+        await tester.tap(find.byIcon(Icons.remove_circle_outline));
+        await tester.pump();
+        expect(find.text('1x Roti Coklat'), findsOneWidget);
+
         // Tekan Bayar Sekarang dan pastikan dialog QR muncul
         await tester.tap(find.text('Bayar Sekarang'));
         await tester.pump();

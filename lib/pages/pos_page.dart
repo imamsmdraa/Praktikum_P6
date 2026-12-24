@@ -75,6 +75,33 @@ class _POSPageState extends State<POSPage> {
     );
   }
 
+  // =========== SOAL 1 (Tambah & Kurangi Kuantitas Langsung di Keranjang) ===========
+  void _incrementQuantity(int index) {
+    setState(() {
+      cart[index].quantity++;
+    });
+  }
+
+  void _decrementQuantity(int index) {
+    final item = cart[index];
+    if (item.quantity > 1) {
+      setState(() {
+        item.quantity--;
+      });
+    } else {
+      final removedName = item.product.name;
+      setState(() {
+        cart.removeAt(index);
+      });
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('$removedName dihapus dari keranjang')),
+        );
+    }
+  }
+  // =========== SOAL 1 END ===========
+
   // =========== SOAL 2 (Dialog Konfirmasi & QR Code Pembayaran Otomatis) ===========
   Future<void> _confirmPayment() async {
     final formattedTotal = currency.format(totalTransaction);
@@ -164,12 +191,35 @@ class _POSPageState extends State<POSPage> {
                             ),
                           );
                         },
-                        // =========== SOAL 1 (Tampilan Daftar dengan Qty dan Subtotal) ===========
+                        // =========== SOAL 1 (Tampilan Daftar dengan Qty, Subtotal & Tombol +/-) ===========
                         child: ListTile(
                           leading: const Icon(Icons.shopping_bag),
                           title: Text('${item.quantity}x ${item.product.name}'),
-                          subtitle: Text(item.product.code),
-                          trailing: Text(currency.format(item.subtotal)),
+                          subtitle: Text(
+                            '${item.product.code} • ${currency.format(item.subtotal)}',
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Kurangi kuantitas',
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: () => _decrementQuantity(index),
+                              ),
+                              Text(
+                                '${item.quantity}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Tambah kuantitas',
+                                icon: const Icon(Icons.add_circle_outline),
+                                onPressed: () => _incrementQuantity(index),
+                              ),
+                            ],
+                          ),
                         ),
                         // =========== SOAL 1 END ===========
                       );
