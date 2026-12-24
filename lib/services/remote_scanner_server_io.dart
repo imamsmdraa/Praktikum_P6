@@ -4,15 +4,21 @@ import 'dart:io';
 // =========== PENYESUAIAN LINUX & IPHONE (Server LAN untuk Scan dari iPhone) ===========
 class RemoteScannerServer {
   HttpServer? _server;
+  bool _disposed = false;
 
   Future<String?> start(void Function(String code) onCodeReceived) async {
     await stop();
+    _disposed = false;
 
     HttpServer server;
     try {
       server = await HttpServer.bind(InternetAddress.anyIPv4, 8765);
     } on SocketException {
       server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+    }
+    if (_disposed) {
+      await server.close(force: true);
+      return null;
     }
     _server = server;
 
@@ -70,6 +76,7 @@ class RemoteScannerServer {
   }
 
   Future<void> stop() async {
+    _disposed = true;
     final server = _server;
     _server = null;
     if (server != null) {

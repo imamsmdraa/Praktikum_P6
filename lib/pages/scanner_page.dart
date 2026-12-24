@@ -124,7 +124,7 @@ class _ScannerPageState extends State<ScannerPage> {
                       const Icon(Icons.phone_iphone, size: 40),
                       const SizedBox(height: 8),
                       const Text(
-                        'Scan via iPhone (Mode Linux)',
+                        'Scan via handphone',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

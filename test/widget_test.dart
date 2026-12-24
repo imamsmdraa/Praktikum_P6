@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:kasir_kita/main.dart';
 import 'package:kasir_kita/models/product_model.dart';
@@ -66,42 +67,95 @@ void main() {
     'ScannerPage di Linux menampilkan mode fallback dan mengirim kode manual',
     (WidgetTester tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      String? scannedCode;
+      try {
+        String? scannedCode;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: FilledButton(
-                  onPressed: () async {
-                    scannedCode = await Navigator.push<String>(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ScannerPage()),
-                    );
-                  },
-                  child: const Text('Buka Scanner'),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: FilledButton(
+                    onPressed: () async {
+                      scannedCode = await Navigator.push<String>(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ScannerPage()),
+                      );
+                    },
+                    child: const Text('Buka Scanner'),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Buka Scanner'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('Buka Scanner'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.text('Scan via iPhone (Mode Linux)'), findsOneWidget);
+        expect(find.text('Scan via handphone'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'BRG-002');
-      await tester.ensureVisible(find.text('Masukkan ke Keranjang'));
-      await tester.tap(find.text('Masukkan ke Keranjang'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+        await tester.enterText(find.byType(TextField), 'BRG-002');
+        await tester.ensureVisible(find.text('Masukkan ke Keranjang'));
+        await tester.tap(find.text('Masukkan ke Keranjang'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
 
-      expect(scannedCode, 'BRG-002');
+        expect(scannedCode, 'BRG-002');
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+
+  testWidgets(
+    'POSPage menampilkan QR pembayaran saat Bayar Sekarang ditekan dan mengosongkan keranjang saat selesai',
+    (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      try {
+        await tester.pumpWidget(const MaterialApp(home: POSPage()));
+
+        // Tambah produk BRG-002 melalui ScannerPage mode Linux
+        await tester.tap(find.text('Scan Produk'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        await tester.enterText(find.byType(TextField), 'BRG-002');
+        await tester.ensureVisible(find.text('Masukkan ke Keranjang'));
+        await tester.tap(find.text('Masukkan ke Keranjang'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.text('1x Roti Coklat'), findsOneWidget);
+
+        // Tekan Bayar Sekarang dan pastikan dialog QR muncul
+        await tester.tap(find.text('Bayar Sekarang'));
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+
+        expect(find.text('Konfirmasi Pembayaran'), findsOneWidget);
+        expect(find.byType(QrImageView), findsOneWidget);
+
+        // Selesaikan transaksi
+        await tester.tap(find.text('Ya'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        expect(find.text('Keranjang kosong. Scan produk!'), findsOneWidget);
+        expect(find.text('Transaksi Berhasil!'), findsOneWidget);
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     },
   );
 }
